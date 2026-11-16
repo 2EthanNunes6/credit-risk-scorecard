@@ -32,6 +32,7 @@ Every data-cleaning decision in this project is traced to evidence in the data a
 
 - The dataset has no application dates, so a true out-of-time validation is not possible. Part 3 uses a stratified random split, which likely overstates performance compared with a time-based holdout.
 - For the same reason, the monitoring in Part 4 runs on a simulated population shift, not real future applicants.
+- The past-due columns are described as counts from the two years *before* the snapshot, while the target covers the two years *after*. Without dates, I can't confirm these windows don't overlap, so I assume they don't, as the data description says. Notebook 02 includes a partial check: the default rate for borrowers with a past 90-day late payment. At a bank, this would be confirmed with the data owner.
 
 ## How to run
 
