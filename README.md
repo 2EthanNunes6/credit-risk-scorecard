@@ -4,7 +4,7 @@ A model that estimates which borrowers are likely to fall **90+ days behind on a
 
 Built on the Kaggle *Give Me Some Credit* dataset (150,000 borrowers, about 6.7% default rate).
 
-**Status:** Parts 1 to 3 of 4 complete. Part 4 due **January 23, 2027**.
+**Status:** All four parts complete: data exploration, binning, the scorecard itself, and monitoring.
 
 ---
 
@@ -37,6 +37,15 @@ Every data-cleaning decision in this project is traced to evidence in the data a
 - **Test Gini 0.716 and KS 0.559** (train 0.717 and 0.556), so the model isn't overfitting.
 - **A cutoff of 540 declines 10% of applicants and 55% of defaulters**, halving the default rate among approved applicants from 6.7% to 3.4%.
 
+### Notebook 04: monitoring with PSI and CSI
+
+- **Kaggle's unlabelled `cs-test.csv` (101,503 borrowers) was scored as a "new month".** PSI needs only scores, not outcomes, so the missing labels don't matter. The score PSI was 0.00017, as expected for a file drawn from the same population.
+- **A simulated shift tested whether monitoring catches real change.** High-utilization borrowers (above 0.9) were made three times as likely to appear, which raised their share from 13.3% to 31.4%.
+- **The score PSI alone almost missed it.** It rose only to 0.093, just under the usual 0.1 "stable" line, because utilization is one of seven variables and its change gets diluted in the total score.
+- **CSI per variable caught it clearly.** Utilization's CSI was 0.185, and every other variable stayed below 0.02, so the check pointed straight to the variable that moved.
+- **The business impact was real even under the PSI threshold.** At the unchanged 540 cutoff, approvals fell from 89.7% to 82.2%, so declines nearly doubled (10.3% to 17.8%) without anyone changing the policy.
+- **PSI is an early warning, not a performance check.** It can't tell whether the scorecard still ranks borrowers correctly. That needs Gini/KS on real outcomes, which take two years to arrive for this target.
+
 ## Roadmap
 
 | Part | Notebook | Status |
@@ -44,18 +53,36 @@ Every data-cleaning decision in this project is traced to evidence in the data a
 | 1 | Exploratory analysis and data-treatment decisions: `notebooks/01_eda.ipynb` | Complete |
 | 2 | Train/test split, reusable preprocessing, binning, Weight of Evidence and Information Value: `notebooks/02_binning_woe.ipynb` | Complete |
 | 3 | Logistic regression scorecard, points scaling, validation (Gini/KS) and a cutoff strategy table: `notebooks/03_scorecard.ipynb` | Complete |
-| 4 | Monitoring: Population Stability Index (is the model still valid on new applicants?) | Due Jan 23, 2027 |
+| 4 | Monitoring: Population Stability Index and Characteristic Stability Index on new applicants and a simulated population shift: `notebooks/04_monitoring.ipynb` | Complete |
 
 ## Known limitations
 
 - The dataset has no application dates, so a true out-of-time validation is not possible. The project uses a stratified random split, which likely overstates performance compared with a time-based holdout.
-- For the same reason, the monitoring in Part 4 runs on a simulated population shift, not real future applicants.
+- For the same reason, the monitoring in Part 4 can't use real future applicants. It uses Kaggle's unlabelled test file, which comes from the same period, plus a simulated population shift.
 - The past-due columns are described as counts from the two years *before* the snapshot, while the target covers the two years *after*. Without dates, I can't confirm these windows don't overlap. Notebook 02 includes a partial check: borrowers with a past 90-day late payment default at 41%, not close to 100%. At a bank, this would be confirmed with the data owner.
 - There are no loan amounts or profit figures, so the cutoff is shown as a trade-off rather than optimised for profit.
 - The data comes from a 2011 Kaggle competition and is most likely US borrowers, so the scorecard demonstrates the method rather than being ready to use today.
 
+## Repository structure
+
+```
+data/                     not in the repo (see How to run)
+notebooks/
+  01_eda.ipynb
+  02_binning_woe.ipynb
+  03_scorecard.ipynb
+  04_monitoring.ipynb
+src/
+  preprocess.py           shared cleaning steps used by notebooks 02 to 04
+requirements.txt
+```
+
 ## How to run
 
-1. Download `cs-training.csv` from the [Kaggle Give Me Some Credit competition](https://www.kaggle.com/c/GiveMeSomeCredit/data) and place it in the `data/` folder. The data is not included in this repo.
+1. Download `cs-training.csv` and `cs-test.csv` from the [Kaggle Give Me Some Credit competition](https://www.kaggle.com/c/GiveMeSomeCredit/data) and place them in the `data/` folder. The data is not included in this repo.
 2. Install the requirements: `pip install -r requirements.txt`
-3. Run the notebooks in order: `01_eda.ipynb`, then `02_binning_woe.ipynb` (this saves the binning to `data/binning_process.joblib`), then `03_scorecard.ipynb`.
+3. Run the notebooks in order:
+   - `01_eda.ipynb`
+   - `02_binning_woe.ipynb` saves the binning to `data/binning_process.joblib`
+   - `03_scorecard.ipynb` saves the final scorecard to `data/points_table.joblib` and `data/features.joblib`
+   - `04_monitoring.ipynb` loads those three files, so notebooks 02 and 03 must be run first
