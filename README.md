@@ -10,7 +10,7 @@ Built on the Kaggle *Give Me Some Credit* dataset (150,000 borrowers, about 6.7%
 
 ## Approach
 
-Every data-cleaning decision in this project is traced to evidence in the data and written down: what the output shows, why it happens, and what decision it forces. Nothing is imputed or capped just because that is the usual default. The goal is documentation that a model reviewer could audit.
+Every data-cleaning decision in this project is traced to evidence in the data and written down: what the output shows, why it happens, and what decision it forces. Nothing is imputed or capped just because that is the usual default. The goal is documentation that a model reviewer could audit. Every major decision, its evidence, the alternatives I rejected and what would change my mind are collected in [DECISIONS.md](DECISIONS.md).
 
 ## Findings
 
